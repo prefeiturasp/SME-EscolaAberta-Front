@@ -85,7 +85,15 @@ export const limpaStrNomeEscola = (nome) => {
   return nome;
 };
 
+export const NOME_EXIBICAO_NAO_DEFINIDO = "NOME DE EXIBICAO NAO DEFINIDO";
+
+const nomeExibicaoIndefinido = (nome) =>
+  !nome?.trim() || nome.trim().toUpperCase() === NOME_EXIBICAO_NAO_DEFINIDO;
+
 export const nomeEscolaFormatar = (escola) => {
+  if (nomeExibicaoIndefinido(escola.nomesc) && escola.nomescofi) {
+    return tipoEscolaFormatar(escola.tipoesc) + " " + escola.nomescofi;
+  }
   if (
     limpaStrNomeEscola(escola.nomesc) ===
       limpaStrNomeEscola(escola.nomescofi) ||
