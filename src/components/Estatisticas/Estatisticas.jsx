@@ -11,7 +11,7 @@ import {
   listarServidoresPorEscola
 } from "../../services/estatisticas";
 import { formatarData } from "components/ConhecaRede/helper";
-import { loginIdep, dadosIdep } from "services/idep";
+import { dadosIdep } from "services/idep";
 
 const SeriesEstudantes = lazy(() => import("./SeriesEstudantes"));
 const Profissionais = lazy(() => import("./Profissionais"));
@@ -90,8 +90,6 @@ export default class Estatisticas extends Component {
     .then(lista1 => {
         listarServidoresPorEscola({ codesc: this.state.codesc })
         .then(lista2 => {
-            loginIdep()
-            .then(_ => {
               dadosIdep(this.state.codesc)
               .then(retorno => {
                 if (lista1.results.length === 0 && lista2.length === 0 && retorno.result.ano_inicial && retorno.result.ano_final) {
@@ -164,7 +162,6 @@ export default class Estatisticas extends Component {
                   }))
                 }
               });
-            });
             this.setState({ loading: false });
           }
         );
