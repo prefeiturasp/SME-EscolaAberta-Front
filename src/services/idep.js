@@ -1,62 +1,36 @@
-let API_IDEP_LOGIN = "REPLACE_IDEP_LOGIN";
-let USUARIO_RF = "REPLACE_USUARIO_RF";
-let USUARIO_CPF = "REPLACE_USUARIO_CPF";
-let USUARIO_MES = "REPLACE_USUARIO_MES";
-let USUARIO_ANO = "REPLACE_USUARIO_ANO";
+let API_EOL = "REPLACE_API_EOL";
 if (process.env.REACT_APP_NODE_ENV === "local") {
-  API_IDEP_LOGIN = process.env.REACT_APP_API_IDEP_LOGIN;
-  USUARIO_RF = process.env.REACT_APP_USUARIO_RF;
-  USUARIO_CPF = process.env.REACT_APP_USUARIO_CPF;
-  USUARIO_MES = process.env.REACT_APP_USUARIO_MES;
-  USUARIO_ANO = process.env.REACT_APP_USUARIO_ANO;
+  API_EOL = process.env.REACT_APP_API_EOL;
 }
 
-export async function loginIdep() {
-  const requestInfo = {
-    method: "POST",
-    body: JSON.stringify({
-      rf: USUARIO_RF,
-      cpf: USUARIO_CPF,
-      mesnasc: USUARIO_MES,
-      anonasc: USUARIO_ANO
-    }),
-    headers: new Headers({
-      "Content-type": "application/json",
-      Accept: "application/json"
-    })
-  };
-  return await fetch(`${API_IDEP_LOGIN}/login/`, requestInfo)
-    .then(resposta => {
-      if (resposta.ok) {
-        return resposta.json();
-      } else {
-        throw new Error("Não foi possível se logar!!");
-      }
-    })
-    .then(token => {
-      localStorage.setItem("auth-token", token.token);
-    });
+const SEM_DADOS = { result: {} };
+
+// Remove o token salvo por versões anteriores, que faziam login no front.
+try {
+  localStorage.removeItem("auth-token");
+} catch (e) {
+  // localStorage indisponível: nada a limpar.
 }
 
+// A API do Escola Aberta faz a ponte com a API do IDEP (/idep/{codesc}) e guarda
+// as credenciais no servidor: o front não autentica nem recebe token.
+// Em caso de falha, devolve SEM_DADOS e a aba IDEP fica oculta, sem quebrar as
+// demais abas.
 export async function dadosIdep(codesc = null) {
-  const BASE_HEADER = {
-    method: "GET",
-    headers: {
-      Authorization: `JWT ${localStorage.getItem("auth-token")}`
+  if (!codesc) {
+    return SEM_DADOS;
+  }
+  try {
+    const resposta = await fetch(`${API_EOL}/idep/${codesc}`, {
+      method: "GET",
+      headers: { Accept: "application/json" }
+    });
+    if (!resposta.ok) {
+      return SEM_DADOS;
     }
-  };
-
-  if (codesc && localStorage.getItem("auth-token")) {
-    return await fetch(`${API_IDEP_LOGIN}/barchart/${codesc}`, BASE_HEADER)
-      .then(resposta => {
-        if (resposta.ok) {
-          return resposta.json();
-        } else {
-          throw new Error("Não foi possível obter os dados desta escola");
-        }
-      })
-      .catch(error => {
-        console.log(error.message);
-      });
+    const dados = await resposta.json();
+    return dados && dados.result ? dados : SEM_DADOS;
+  } catch (e) {
+    return SEM_DADOS;
   }
 }
